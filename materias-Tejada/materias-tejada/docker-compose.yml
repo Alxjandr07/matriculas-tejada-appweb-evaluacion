@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: materias-db
+    environment:
+      POSTGRES_DB: db_materias
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: root
+    volumes:
+      # Migracion + seed automaticos al iniciar con volumen vacio
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d db_materias"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    ports:
+      - "${puerto}:5432"
+
+  app:
+    build: .
+    container_name: materias-app
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: db_materias
+      DB_USER: root
+      DB_PASSWORD: root
+    ports:
+      - "${puertoApp}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

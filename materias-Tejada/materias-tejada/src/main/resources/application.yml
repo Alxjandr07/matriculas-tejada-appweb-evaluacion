@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: materias
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:materias}
+    username: ${DB_USER:materias_user}
+    password: ${DB_PASSWORD:materias_local_2026}
+  jpa:
+    hibernate:
+      # El esquema lo crean db/schema.sql y db/seed.sql (migracion + seed
+      # automaticos en el contenedor de PostgreSQL). Hibernate solo valida.
+      ddl-auto: none
+    open-in-view: false
+
+server:
+  port: 8080
+  servlet:
+    session:
+      cookie:
+        # Banderas de la cookie de sesion (OWASP)
+        http-only: true
+        same-site: strict
+        # secure=true solo cuando la evaluacion sea contra HTTPS;
+        # en localhost HTTP debe ir en false para que la sesion funcione.
+        secure: ${COOKIE_SECURE:false}

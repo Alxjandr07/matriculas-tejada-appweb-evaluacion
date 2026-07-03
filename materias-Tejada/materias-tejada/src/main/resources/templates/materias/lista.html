@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Materias — FCCDD</title>
+    <link rel="stylesheet" th:href="@{/css/estilos.css}">
+    <script th:src="@{/js/confirmar.js}" defer></script>
+</head>
+<body>
+    <header class="barra">
+        <div>
+            <p class="eyebrow">Ingeniería de Software · UTEQ</p>
+            <h1>Materias activas</h1>
+        </div>
+        <!-- Logout por POST: invalida la sesión (incluye token CSRF) -->
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn btn-secundario">Cerrar sesión</button>
+        </form>
+    </header>
+
+    <main class="contenido">
+        <div th:if="${mensaje}" class="alerta alerta-ok" th:text="${mensaje}">Mensaje</div>
+
+        <div class="acciones-superiores">
+            <a th:href="@{/materias/nueva}" class="btn btn-primario">+ Nueva materia</a>
+        </div>
+
+        <!-- Thymeleaf escapa toda salida dinámica por defecto (anti-XSS) -->
+        <table class="tabla" th:if="${!materias.isEmpty()}">
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Nombre</th>
+                    <th class="num">Créditos</th>
+                    <th class="num">Semestre</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="m : ${materias}">
+                    <td class="codigo" th:text="${m.codigo}">APW501</td>
+                    <td th:text="${m.nombre}">Aplicaciones Web</td>
+                    <td class="num" th:text="${m.creditos}">4</td>
+                    <td class="num" th:text="${m.semestre}">5</td>
+                    <td class="celda-acciones">
+                        <a th:href="@{/materias/{id}/editar(id=${m.id})}" class="btn btn-mini">Editar</a>
+                        <form th:action="@{/materias/{id}/eliminar(id=${m.id})}" method="post"
+                              data-confirmar="¿Desactivar esta materia? (eliminación lógica)">
+                            <button type="submit" class="btn btn-mini btn-peligro">Eliminar</button>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p th:if="${materias.isEmpty()}" class="vacio">
+            No hay materias activas. Cree la primera con el botón «Nueva materia».
+        </p>
+    </main>
+</body>
+</html>

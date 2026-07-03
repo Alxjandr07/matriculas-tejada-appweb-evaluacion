@@ -1,0 +1,76 @@
+### Pruebas del micro-sistema de materias
+### Nota: la app usa sesión + CSRF (formularios web), por lo que las pruebas
+### con cliente HTTP requieren capturar cookie y token. Se documenta el flujo
+### completo con curl. En navegador, todo el CRUD es directamente usable.
+
+### ─────────────────────────────────────────────
+### 0) Cabeceras de seguridad (sin sesión)
+### ─────────────────────────────────────────────
+# curl -I http://localhost:8080/login
+
+GET http://localhost:8080/login
+
+### ─────────────────────────────────────────────
+### 1) Ruta protegida sin sesión -> 302 a /login
+### ─────────────────────────────────────────────
+# curl -I http://localhost:8080/materias
+
+GET http://localhost:8080/materias
+
+### ─────────────────────────────────────────────
+### 2) Flujo completo con curl (terminal)
+### ─────────────────────────────────────────────
+# 2.1 Obtener cookie inicial y token CSRF del formulario de login:
+#
+#   curl -s -c cookies.txt http://localhost:8080/login \
+#     | grep -o 'name="_csrf" value="[^"]*"' \
+#     | sed 's/.*value="//;s/"//'
+#
+# 2.2 Hacer login (reemplazar TOKEN por el valor anterior):
+#
+#   curl -s -b cookies.txt -c cookies.txt -i \
+#     -d "username=admin" -d "password=Admin*2026" -d "_csrf=TOKEN" \
+#     http://localhost:8080/login
+#   # Esperado: 302 -> Location: /materias
+#
+# 2.3 Listar materias (con sesión):
+#
+#   curl -s -b cookies.txt http://localhost:8080/materias
+#
+# 2.4 Crear una materia (obtener token nuevo del formulario primero):
+#
+#   TOKEN=$(curl -s -b cookies.txt -c cookies.txt http://localhost:8080/materias/nueva \
+#     | grep -o 'name="_csrf" value="[^"]*"' | sed 's/.*value="//;s/"//')
+#   curl -s -b cookies.txt -i \
+#     -d "codigo=BDD502" -d "nombre=Bases de Datos" \
+#     -d "creditos=4" -d "semestre=5" -d "_csrf=$TOKEN" \
+#     http://localhost:8080/materias
+#   # Esperado: 302 -> /materias
+#
+# 2.5 Entrada inválida -> HTTP 422 (créditos fuera de rango):
+#
+#   curl -s -b cookies.txt -o /dev/null -w "%{http_code}\n" \
+#     -d "codigo=XXX999" -d "nombre=Prueba invalida" \
+#     -d "creditos=9" -d "semestre=5" -d "_csrf=$TOKEN" \
+#     http://localhost:8080/materias
+#   # Esperado: 422
+#
+# 2.6 Eliminación lógica (id 1):
+#
+#   curl -s -b cookies.txt -i -d "_csrf=$TOKEN" \
+#     http://localhost:8080/materias/1/eliminar
+#   # Verificar en BD que activa=false (no se borró):
+#   docker compose exec db psql -U materias_user -d materias \
+#     -c "SELECT id, codigo, activa FROM materias;"
+#
+# 2.7 Logout:
+#
+#   curl -s -b cookies.txt -i -d "_csrf=$TOKEN" http://localhost:8080/logout
+#   # Esperado: 302 -> /login?logout
+
+### ─────────────────────────────────────────────
+### 3) POST sin token CSRF -> 403 (defensa anti-CSRF)
+### ─────────────────────────────────────────────
+# curl -i -X POST http://localhost:8080/logout
+
+POST http://localhost:8080/logout

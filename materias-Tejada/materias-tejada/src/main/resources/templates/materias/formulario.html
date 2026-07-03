@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${modoEdicion} ? 'Editar materia — FCCDD' : 'Nueva materia — FCCDD'">Materia</title>
+    <link rel="stylesheet" th:href="@{/css/estilos.css}">
+</head>
+<body>
+    <header class="barra">
+        <div>
+            <p class="eyebrow">Ingeniería de Software · UTEQ</p>
+            <h1 th:text="${modoEdicion} ? 'Editar materia' : 'Nueva materia'">Materia</h1>
+        </div>
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn btn-secundario">Cerrar sesión</button>
+        </form>
+    </header>
+
+    <main class="contenido contenido-angosto">
+        <!--
+            La validación HTML5 (required, minlength, pattern, min, max) es solo
+            ayuda al usuario. El servidor revalida con Bean Validation y responde
+            HTTP 422 con mensajes claros cuando la entrada es inválida.
+        -->
+        <form th:action="${modoEdicion} ? @{/materias/{id}(id=${materia.id})} : @{/materias}"
+              th:object="${materia}" method="post" class="tarjeta">
+
+            <div class="campo">
+                <label for="codigo">Código (6 caracteres, p. ej. APW501)</label>
+                <input type="text" id="codigo" th:field="*{codigo}"
+                       required minlength="6" maxlength="6"
+                       pattern="[A-Za-z0-9]{6}"
+                       title="Exactamente 6 caracteres alfanuméricos">
+                <p class="error" th:if="${#fields.hasErrors('codigo')}" th:errors="*{codigo}">Error</p>
+            </div>
+
+            <div class="campo">
+                <label for="nombre">Nombre (5–80 caracteres)</label>
+                <input type="text" id="nombre" th:field="*{nombre}"
+                       required minlength="5" maxlength="80">
+                <p class="error" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}">Error</p>
+            </div>
+
+            <div class="fila">
+                <div class="campo">
+                    <label for="creditos">Créditos (1–6)</label>
+                    <input type="number" id="creditos" th:field="*{creditos}"
+                           required min="1" max="6">
+                    <p class="error" th:if="${#fields.hasErrors('creditos')}" th:errors="*{creditos}">Error</p>
+                </div>
+                <div class="campo">
+                    <label for="semestre">Semestre (1–10)</label>
+                    <input type="number" id="semestre" th:field="*{semestre}"
+                           required min="1" max="10">
+                    <p class="error" th:if="${#fields.hasErrors('semestre')}" th:errors="*{semestre}">Error</p>
+                </div>
+            </div>
+
+            <div class="acciones-formulario">
+                <a th:href="@{/materias}" class="btn btn-secundario">Cancelar</a>
+                <button type="submit" class="btn btn-primario"
+                        th:text="${modoEdicion} ? 'Guardar cambios' : 'Crear materia'">Guardar</button>
+            </div>
+        </form>
+    </main>
+</body>
+</html>
